@@ -179,22 +179,36 @@ function calcularPruebas() {
   let clase = "No determinada";
   let capacidadMinima = null;
 
-  if (n >= 50000 && e >= 0.001) {
-    clase = "Clase I (Especial)";
-    capacidadMinima = 100 * e;
-  }
-  else if (n >= 100 && n <= 100000) {
-    clase = "Clase II (Fina)";
-    capacidadMinima = e <= 0.05 ? 20 * e : 50 * e;
-  }
-  else if (n >= 100 && n <= 10000) {
-    clase = "Clase III (Media)";
-    capacidadMinima = 20 * e;
-  }
-  else if (n >= 100 && n <= 1000) {
-    clase = "Clase IIII (Ordinaria)";
-    capacidadMinima = 10 * e;
-  }
+ 
+  // Class I – Special
+        if (e >= 0.001 && n >= 50000) {
+            clase = 'Clase I (Especial)';
+            capacidadMinima = 100 * e;
+        }
+
+        // Class II – Fine
+        else if (
+            (e >= 0.001 && e <= 0.05 && n >= 100 && n <= 100000) ||
+            (e >= 0.1 && n >= 5000 && n <= 100000)
+        ) {
+            clase = 'Clase II (Fina)';
+            capacidadMinima = (e <= 0.05) ? 20 * e : 50 * e;
+        }
+
+        // Class III – Medium
+        else if (
+            (e >= 0.001 && e <= 2 && n >= 100 && n <= 10000) ||
+            (e >= 5 && n >= 500 && n <= 10000)
+        ) {
+            clase = 'Clase III (Media)';
+            capacidadMinima = 20 * e;
+        }
+
+        // Class IIII – Ordinary
+        else if (e >= 5 && n >= 100 && n <= 1000) {
+            clase = 'Clase IIII (Ordinaria)';
+            capacidadMinima = 10 * e;
+        }
 
   // ============================
   // PRUEBAS CON REDONDEO INTELIGENTE
@@ -260,4 +274,5 @@ Hecho por Erwin Godoy
 
 </body>
 </html>
+
 
