@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Pruebas para Balanzas</title>
+
+<style>
+body {
+  font-family: Arial, sans-serif;
+  background: #f4f6f8;
+  padding: 20px;
+}
+.container {
+  max-width: 700px;
+  margin: auto;
+  background: white;
+  padding: 20px;
+  border-radius: 8px;
+}
+h1 {
+  text-align: center;
+}
+label {
+  font-weight: bold;
+}
+input[type="number"] {
+  width: 100%;
+  padding: 8px;
+  margin: 8px 0 16px 0;
+}
+button {
+  width: 100%;
+  padding: 12px;
+  background: #007bff;
+  color: white;
+  border: none;
+  font-size: 16px;
+  border-radius: 5px;
+  cursor: pointer;
+}
+button:hover {
+  background: #0056b3;
+}
+.box {
+  background: #eef2f5;
+  padding: 10px;
+  margin-top: 15px;
+  border-radius: 5px;
+}
+ul {
+  padding-left: 20px;
+}
+footer {
+  text-align:center;
+  margin-top:30px;
+  color:#555;
+}
+.pesas label{
+  font-weight: normal;
+  display:block;
+  margin-bottom:5px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+<h1>Pruebas para Balanzas y Básculas</h1>
+
+<!-- LISTA DE PESAS -->
+<div class="box pesas">
+<h3>Pesas disponibles</h3>
+<label><input type="checkbox" value="0.005"> 1 g – 5 kg</label>
+<label><input type="checkbox" value="10"> 10 kg</label>
+<label><input type="checkbox" value="20"> 20 kg</label>
+<label><input type="checkbox" value="1000"> 1000 kg</label>
+</div>
+
+<label>Capacidad máxima</label>
+<input type="number" id="capacidadMaxima" step="any">
+
+<label>División de escala (d)</label>
+<input type="number" id="division" step="any">
+
+<label>División de verificación (e) – opcional</label>
+<input type="number" id="verificacion" step="any">
+
+<button onclick="calcularPruebas()">Generar datos</button>
+
+<div id="resultados"></div>
+</div>
+
+<script>
+
+// Ajusta valores a múltiplos exactos de división
+function ajustarDivision(valor, division) {
+  return Math.round(valor / division) * division;
+}
+
+// Obtener pesas seleccionadas
+function obtenerPesasSeleccionadas() {
+  const checkboxes = document.querySelectorAll('.pesas input:checked');
+  let pesas = [];
+  checkboxes.forEach(cb => {
+    pesas.push(parseFloat(cb.value));
+  });
+  return pesas.sort((a, b) => a - b);
+}
+
+// Verifica si se puede formar un valor con combinación de pesas
+function sePuedeFormar(valor, pesas) {
+  let restante = valor;
+
+  for (let i = pesas.length - 1; i >= 0; i--) {
+    let pesa = pesas[i];
+    while (restante >= pesa - 1e-9) {
+      restante -= pesa;
+      restante = parseFloat(restante.toFixed(6));
+    }
+  }
+  return Math.abs(restante) < 1e-6;
+}
+
+// Redondeo inteligente
+function redondearConPesas(valorObjetivo, pesas, division, capacidadMaxima) {
+
+  if (pesas.length === 0) return ajustarDivision(valorObjetivo, division);
+
+  let valor = ajustarDivision(valorObjetivo, division);
+
+  while (valor <= capacidadMaxima) {
+
+    valor = ajustarDivision(valor, division);
+
+    if (sePuedeFormar(valor, pesas)) {
+      return valor;
+    }
+
+    valor += division;
+  }
+
+  return ajustarDivision(valorObjetivo, division);
+}
+
+function calcularPruebas() {
+
+  const capacidadMaxima = parseFloat(document.getElementById("capacidadMaxima").value);
+  const d = parseFloat(document.getElementById("division").value);
+  const eInput = parseFloat(document.getElementById("verificacion").value);
+  const pesas = obtenerPesasSeleccionadas();
+
+  if (isNaN(capacidadMaxima) || capacidadMaxima <= 0) {
+    alert("Capacidad máxima inválida");
+    return;
+  }
+
+  if (!isNaN(eInput) && !isNaN(d) && eInput < d) {
+    alert("e no puede ser menor que d");
+    return;
+  }
+
+  let e;
+  if (!isNaN(eInput) && eInput > 0) {
+    e = eInput;
+  } else if (!isNaN(d) && d > 0) {
+    e = d;
+  } else {
+    alert("Debe ingresar una división válida");
+    return;
+  }
+
+  const n = capacidadMaxima / e;
+  if (!Number.isInteger(n)) {
+    alert("La capacidad no es múltiplo exacto de la división");
+    return;
+  }
+
+  let clase = "No determinada";
+  let capacidadMinima = null;
+
+  if (n >= 50000 && e >= 0.001) {
+    clase = "Clase I (Especial)";
+    capacidadMinima = 100 * e;
+  }
+  else if (n >= 100 && n <= 100000) {
+    clase = "Clase II (Fina)";
+    capacidadMinima = e <= 0.05 ? 20 * e : 50 * e;
+  }
+  else if (n >= 100 && n <= 10000) {
+    clase = "Clase III (Media)";
+    capacidadMinima = 20 * e;
+  }
+  else if (n >= 100 && n <= 1000) {
+    clase = "Clase IIII (Ordinaria)";
+    capacidadMinima = 10 * e;
+  }
+
+  // ============================
+  // PRUEBAS CON REDONDEO INTELIGENTE
+  // ============================
+
+  const excentricidad = redondearConPesas(
+    capacidadMaxima / 3,
+    pesas,
+    e,
+    capacidadMaxima
+  );
+
+  const repetibilidad = {
+    cuarta: redondearConPesas(capacidadMaxima / 4, pesas, e, capacidadMaxima),
+    mitad: redondearConPesas(capacidadMaxima / 2, pesas, e, capacidadMaxima),
+    completa: redondearConPesas(capacidadMaxima, pesas, e, capacidadMaxima)
+  };
+
+  const incremento = capacidadMaxima / 10;
+  let linealidad = "";
+  for (let i = 1; i <= 10; i++) {
+    const valorLineal = redondearConPesas(incremento * i, pesas, e, capacidadMaxima);
+    linealidad += `<li>${i}: ${valorLineal}</li>`;
+  }
+
+  document.getElementById("resultados").innerHTML = `
+    <div class="box">
+      <h3>Datos metrológicos</h3>
+      <p><b>Clase de exactitud:</b> ${clase}</p>
+      <p><b>División usada (e):</b> ${e}</p>
+      <p><b>Capacidad mínima:</b> ${ajustarDivision(capacidadMinima, e)}</p>
+    </div>
+
+    <div class="box">
+      <h3>Prueba de excentricidad</h3>
+      <p>${excentricidad}</p>
+    </div>
+
+    <div class="box">
+      <h3>Prueba de repetibilidad</h3>
+      <ul>
+        <li>¼ carga: ${repetibilidad.cuarta}</li>
+        <li>½ carga: ${repetibilidad.mitad}</li>
+        <li>Carga completa: ${repetibilidad.completa}</li>
+      </ul>
+    </div>
+
+    <div class="box">
+      <h3>Prueba de linealidad</h3>
+      <ul>
+        <li>Inicio: ${redondearConPesas(capacidadMinima, pesas, e, capacidadMaxima)}</li>
+        ${linealidad}
+      </ul>
+    </div>
+  `;
+}
+
+</script>
+
+<footer>
+Hecho por Erwin Godoy
+</footer>
+
+</body>
+</html>
+
